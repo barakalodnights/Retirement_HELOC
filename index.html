@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retirement HELOC Strategy Simulator</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.5;
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --text: #1f2933;
+      --muted: #64748b;
+      --border: #d8dee6;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      padding: 2rem 1.5rem 1rem;
+      background: linear-gradient(135deg, #0b7285, #1864ab);
+      color: #fff;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3vw, 2.4rem);
+    }
+
+    header p {
+      max-width: 720px;
+      margin: 0.75rem 0 0;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    main {
+      padding: 1.5rem;
+      max-width: 1080px;
+      margin: 0 auto;
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    .panel {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    .inputs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem 1.5rem;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text);
+      gap: 0.35rem;
+    }
+
+    input[type="number"],
+    input[type="range"] {
+      padding: 0.6rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.9);
+      font-size: 1rem;
+      transition: border-color 0.2s ease;
+      color: var(--text);
+    }
+
+    input[type="number"]:focus,
+    input[type="range"]:focus {
+      outline: none;
+      border-color: #1c7ed6;
+      box-shadow: 0 0 0 4px rgba(28, 126, 214, 0.12);
+    }
+
+    .range-display {
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .chart-container {
+      height: 360px;
+      position: relative;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem 1.5rem;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 0.6rem 0.5rem;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    tfoot td {
+      font-weight: 600;
+      color: var(--text);
+      border-top: 2px solid var(--border);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .summary-card {
+      padding: 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(28, 126, 214, 0.06);
+    }
+
+    .summary-card h3 {
+      margin: 0;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .summary-card p {
+      margin: 0.35rem 0 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 1rem;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Retirement HELOC &amp; Reverse Mortgage Simulator</h1>
+    <p>Explore how drawing from retirement savings versus tapping home equity impacts your net worth during the first ten years of retirement. Adjust the assumptions below and study the yearly projection table and chart.</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Assumptions</h2>
+      <div class="inputs">
+        <label>
+          Starting retirement savings ($)
+          <input type="number" id="retirement-savings" value="500000" min="0" step="1000">
+        </label>
+        <label>
+          Home equity available ($)
+          <input type="number" id="home-equity" value="400000" min="0" step="1000">
+        </label>
+        <label>
+          Annual spending need in Year 1 ($)
+          <input type="number" id="annual-spending" value="60000" min="0" step="1000">
+        </label>
+        <label>
+          Spending inflation (% per year)
+          <input type="number" id="spending-inflation" value="2" step="0.1">
+        </label>
+        <label>
+          Portfolio return (% per year)
+          <input type="number" id="portfolio-return" value="5" step="0.1">
+        </label>
+        <label>
+          Home appreciation (% per year)
+          <input type="number" id="home-growth" value="3" step="0.1">
+        </label>
+        <label>
+          HELOC / reverse mortgage rate (% per year)
+          <input type="number" id="heloc-rate" value="4" step="0.1">
+        </label>
+        <label>
+          Share of annual spending from HELOC (%)
+          <input type="range" id="heloc-share" value="30" min="0" max="100">
+          <span class="range-display" id="heloc-share-display">30%</span>
+        </label>
+      </div>
+      <p class="note">Tip: Use the slider to visualize different draw strategies. Spending grows each year with inflation, and the calculator automatically covers any shortfall from the HELOC if retirement savings are depleted.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Projection</h2>
+      <div class="summary" id="summary"></div>
+      <div class="chart-container">
+        <svg id="net-worth-chart" viewBox="0 0 720 360" role="img" aria-label="Net worth projection chart"></svg>
+      </div>
+      <div class="legend" id="legend"></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Year</th>
+            <th>Total Spending</th>
+            <th>Drawn from Savings</th>
+            <th>Drawn from HELOC</th>
+            <th>Retirement Savings</th>
+            <th>Home Value</th>
+            <th>HELOC Balance</th>
+            <th>Home Equity</th>
+            <th>Net Worth</th>
+          </tr>
+        </thead>
+        <tbody id="projection-body"></tbody>
+        <tfoot>
+          <tr>
+            <td>Totals</td>
+            <td id="total-spending"></td>
+            <td id="total-savings-draw"></td>
+            <td id="total-heloc-draw"></td>
+            <td id="ending-savings"></td>
+            <td id="ending-home"></td>
+            <td id="ending-heloc"></td>
+            <td id="ending-equity"></td>
+            <td id="ending-net-worth"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>How to Interpret This</h2>
+      <p>The simulator tracks three moving parts year by year:</p>
+      <ul>
+        <li>Retirement savings grow at the assumed investment return after withdrawals each year.</li>
+        <li>HELOC or reverse mortgage debt increases with new draws and the borrowing rate, reducing home equity.</li>
+        <li>Your home value compounds at the appreciation rate, offsetting some (or all) of the HELOC balance.</li>
+      </ul>
+      <p class="note">This is a simplified model that does not incorporate taxes, unexpected spending shocks, or lender-imposed borrowing limits. Use it to compare strategies, then validate the assumptions with a financial professional.</p>
+    </section>
+  </main>
+
+  <script>
+    const YEARS = 10;
+    const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+    const percentFormatter = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+    const inputs = {
+      retirementSavings: document.getElementById('retirement-savings'),
+      homeEquity: document.getElementById('home-equity'),
+      annualSpending: document.getElementById('annual-spending'),
+      spendingInflation: document.getElementById('spending-inflation'),
+      portfolioReturn: document.getElementById('portfolio-return'),
+      homeGrowth: document.getElementById('home-growth'),
+      helocRate: document.getElementById('heloc-rate'),
+      helocShare: document.getElementById('heloc-share'),
+      helocShareDisplay: document.getElementById('heloc-share-display'),
+    };
+
+    const seriesConfig = [
+      { key: 'netWorth', name: 'Total Net Worth', color: '#2b8a3e' },
+      { key: 'retirementSavings', name: 'Retirement Savings', color: '#1c7ed6' },
+      { key: 'homeEquity', name: 'Home Equity', color: '#f59f00' },
+      { key: 'helocBalance', name: 'HELOC / Reverse Mortgage Balance', color: '#e03131' },
+    ];
+
+    const tableElements = {
+      body: document.getElementById('projection-body'),
+      totalSpending: document.getElementById('total-spending'),
+      totalSavingsDraw: document.getElementById('total-savings-draw'),
+      totalHelocDraw: document.getElementById('total-heloc-draw'),
+      endingSavings: document.getElementById('ending-savings'),
+      endingHome: document.getElementById('ending-home'),
+      endingHeloc: document.getElementById('ending-heloc'),
+      endingEquity: document.getElementById('ending-equity'),
+      endingNetWorth: document.getElementById('ending-net-worth'),
+    };
+
+    function readInputs() {
+      return {
+        retirementSavings: numberFromInput(inputs.retirementSavings),
+        homeEquity: numberFromInput(inputs.homeEquity),
+        annualSpending: numberFromInput(inputs.annualSpending),
+        spendingInflation: numberFromInput(inputs.spendingInflation) / 100,
+        portfolioReturn: numberFromInput(inputs.portfolioReturn) / 100,
+        homeGrowth: numberFromInput(inputs.homeGrowth) / 100,
+        helocRate: numberFromInput(inputs.helocRate) / 100,
+        helocShare: numberFromInput(inputs.helocShare) / 100,
+      };
+    }
+
+    function numberFromInput(input) {
+      const value = parseFloat(input.value);
+      return Number.isFinite(value) ? value : 0;
+    }
+
+    function simulateScenario(config) {
+      const rows = [];
+      let savings = config.retirementSavings;
+      let homeValue = config.homeEquity;
+      let helocBalance = 0;
+      let spendingNeed = config.annualSpending;
+      let totalDrawSavings = 0;
+      let totalDrawHeloc = 0;
+      let totalSpending = 0;
+
+      for (let year = 1; year <= YEARS; year += 1) {
+        const yearSpending = spendingNeed;
+        const desiredHelocDraw = yearSpending * config.helocShare;
+        let helocDraw = desiredHelocDraw;
+        let savingsDraw = yearSpending - helocDraw;
+
+        if (savingsDraw > savings) {
+          const shortfall = savingsDraw - savings;
+          helocDraw += shortfall;
+          savingsDraw = savings;
+        }
+
+        savings -= savingsDraw;
+        savings *= (1 + config.portfolioReturn);
+
+        helocBalance = (helocBalance + helocDraw) * (1 + config.helocRate);
+
+        homeValue *= (1 + config.homeGrowth);
+        const homeEquity = homeValue - helocBalance;
+        const netWorth = savings + homeEquity;
+
+        totalDrawSavings += savingsDraw;
+        totalDrawHeloc += helocDraw;
+        totalSpending += yearSpending;
+
+        rows.push({
+          year,
+          spendingNeed: yearSpending,
+          savingsDraw,
+          helocDraw,
+          retirementSavings: savings,
+          homeValue,
+          helocBalance,
+          homeEquity,
+          netWorth,
+        });
+
+        spendingNeed *= (1 + config.spendingInflation);
+      }
+
+      return {
+        rows,
+        totals: {
+          totalDrawSavings,
+          totalDrawHeloc,
+          totalSpending,
+          endingSavings: rows.at(-1)?.retirementSavings ?? 0,
+          endingHome: rows.at(-1)?.homeValue ?? 0,
+          endingHeloc: rows.at(-1)?.helocBalance ?? 0,
+          endingEquity: rows.at(-1)?.homeEquity ?? 0,
+          endingNetWorth: rows.at(-1)?.netWorth ?? 0,
+        },
+      };
+    }
+
+    function renderTable(result) {
+      tableElements.body.innerHTML = result.rows.map((row) => `
+        <tr>
+          <td>Year ${row.year}</td>
+          <td>${formatter.format(row.spendingNeed)}</td>
+          <td>${formatter.format(row.savingsDraw)}</td>
+          <td>${formatter.format(row.helocDraw)}</td>
+          <td>${formatter.format(row.retirementSavings)}</td>
+          <td>${formatter.format(row.homeValue)}</td>
+          <td>${formatter.format(row.helocBalance)}</td>
+          <td>${formatter.format(row.homeEquity)}</td>
+          <td>${formatter.format(row.netWorth)}</td>
+        </tr>
+      `).join('');
+
+      const { totals } = result;
+      tableElements.totalSpending.textContent = formatter.format(totals.totalSpending);
+      tableElements.totalSavingsDraw.textContent = formatter.format(totals.totalDrawSavings);
+      tableElements.totalHelocDraw.textContent = formatter.format(totals.totalDrawHeloc);
+      tableElements.endingSavings.textContent = formatter.format(totals.endingSavings);
+      tableElements.endingHome.textContent = formatter.format(totals.endingHome);
+      tableElements.endingHeloc.textContent = formatter.format(totals.endingHeloc);
+      tableElements.endingEquity.textContent = formatter.format(totals.endingEquity);
+      tableElements.endingNetWorth.textContent = formatter.format(totals.endingNetWorth);
+    }
+
+    function renderSummary(config, result) {
+      const { totals } = result;
+      const averageSpendingFromHeloc = totals.totalDrawHeloc / (totals.totalSpending || 1);
+      const summaryElement = document.getElementById('summary');
+      summaryElement.innerHTML = `
+        <div class="summary-card">
+          <h3>Final Net Worth</h3>
+          <p>${formatter.format(totals.endingNetWorth)}</p>
+        </div>
+        <div class="summary-card">
+          <h3>Retirement Savings (Year 10)</h3>
+          <p>${formatter.format(totals.endingSavings)}</p>
+        </div>
+        <div class="summary-card">
+          <h3>Home Equity (Year 10)</h3>
+          <p>${formatter.format(totals.endingEquity)}</p>
+        </div>
+        <div class="summary-card">
+          <h3>Total Spending (10 yrs)</h3>
+          <p>${formatter.format(totals.totalSpending)}</p>
+        </div>
+        <div class="summary-card">
+          <h3>Avg % Drawn from HELOC</h3>
+          <p>${percentFormatter.format(averageSpendingFromHeloc)}</p>
+        </div>
+      `;
+    }
+
+    function renderLegend() {
+      const legend = document.getElementById('legend');
+      legend.innerHTML = seriesConfig.map((series) => `
+        <span class="legend-item">
+          <span class="legend-swatch" style="background:${series.color}"></span>
+          ${series.name}
+        </span>
+      `).join('');
+    }
+
+    function renderChart(result) {
+      const svg = document.getElementById('net-worth-chart');
+      svg.innerHTML = '';
+
+      if (!result.rows.length) {
+        return;
+      }
+
+      const width = 720;
+      const height = 360;
+      const margin = { top: 24, right: 32, bottom: 40, left: 64 };
+      const innerWidth = width - margin.left - margin.right;
+      const innerHeight = height - margin.top - margin.bottom;
+
+      const values = seriesConfig.map((series) => result.rows.map((row) => row[series.key]));
+      const flatValues = values.flat();
+      const minValue = Math.min(...flatValues, 0);
+      const maxValue = Math.max(...flatValues);
+      const valuePadding = (maxValue - minValue) * 0.08;
+      const yMin = minValue - valuePadding;
+      const yMax = maxValue + valuePadding;
+
+      const pointsPerYear = result.rows.length - 1;
+      const xScale = (yearIndex) => margin.left + (innerWidth * (yearIndex / pointsPerYear || 0));
+      const yScale = (value) => margin.top + innerHeight - ((value - yMin) / (yMax - yMin || 1)) * innerHeight;
+
+      const axes = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      axes.setAttribute('stroke', '#cbd5e1');
+      axes.setAttribute('stroke-width', '1');
+      svg.appendChild(axes);
+
+      const yTicks = 5;
+      for (let i = 0; i <= yTicks; i += 1) {
+        const value = yMin + ((yMax - yMin) / yTicks) * i;
+        const y = yScale(value);
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', margin.left);
+        line.setAttribute('x2', width - margin.right);
+        line.setAttribute('y1', y);
+        line.setAttribute('y2', y);
+        line.setAttribute('stroke', '#e2e8f0');
+        line.setAttribute('stroke-width', i === yTicks ? '1.5' : '1');
+        line.setAttribute('opacity', i === yTicks ? '1' : '0.7');
+        axes.appendChild(line);
+
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', margin.left - 10);
+        label.setAttribute('y', y + 4);
+        label.setAttribute('text-anchor', 'end');
+        label.setAttribute('font-size', '12');
+        label.setAttribute('fill', '#475569');
+        label.textContent = formatter.format(value);
+        svg.appendChild(label);
+      }
+
+      result.rows.forEach((row, index) => {
+        const x = xScale(index);
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', x);
+        label.setAttribute('y', height - margin.bottom + 18);
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('font-size', '12');
+        label.setAttribute('fill', '#475569');
+        label.textContent = `Y${row.year}`;
+        svg.appendChild(label);
+      });
+
+      seriesConfig.forEach((series) => {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const pathData = result.rows.map((row, index) => {
+          const command = index === 0 ? 'M' : 'L';
+          return `${command} ${xScale(index)} ${yScale(row[series.key])}`;
+        }).join(' ');
+        path.setAttribute('d', pathData);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', series.color);
+        path.setAttribute('stroke-width', series.key === 'netWorth' ? '3' : '2');
+        path.setAttribute('stroke-linejoin', 'round');
+        path.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(path);
+      });
+    }
+
+    function updateSimulation() {
+      inputs.helocShareDisplay.textContent = `${Math.round(numberFromInput(inputs.helocShare))}%`;
+      const config = readInputs();
+      const result = simulateScenario(config);
+      renderSummary(config, result);
+      renderTable(result);
+      renderLegend();
+      renderChart(result);
+    }
+
+    Object.values(inputs).forEach((input) => {
+      if (input instanceof HTMLInputElement) {
+        input.addEventListener('input', updateSimulation);
+      }
+    });
+
+    updateSimulation();
+  </script>
+</body>
+</html>
